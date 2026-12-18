@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANTERN LEDGER — every losing card flips the tide</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #04121f; overflow: hidden;
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #eaf6ff; }
+  #stageWrap { position: fixed; inset: 0; display: grid; place-items: center;
+    background: radial-gradient(1200px 700px at 50% 18%, #0d3550 0%, #062238 45%, #03101c 100%); }
+  #stage { position: relative; width: 1280px; height: 800px; transform-origin: center center;
+    border-radius: 18px; overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,.65), inset 0 0 0 2px #1d5a7d;
+    background:
+      radial-gradient(900px 420px at 50% -8%, rgba(255,179,71,.20), transparent 60%),
+      radial-gradient(700px 500px at 88% 110%, rgba(79,227,193,.14), transparent 60%),
+      linear-gradient(180deg, #0a2c44 0%, #072238 55%, #051a2c 100%); }
+  .stars { position: absolute; inset: 0; pointer-events: none; opacity: .55;
+    background-image:
+      radial-gradient(2px 2px at 90px 60px, #cfefff, transparent),
+      radial-gradient(2px 2px at 340px 40px, #ffe2ae, transparent),
+      radial-gradient(2px 2px at 620px 74px, #cfefff, transparent),
+      radial-gradient(2px 2px at 940px 46px, #cfefff, transparent),
+      radial-gradient(2px 2px at 1160px 88px, #ffe2ae, transparent),
+      radial-gradient(2px 2px at 210px 150px, #9fd8ff, transparent),
+      radial-gradient(2px 2px at 1080px 170px, #9fd8ff, transparent); }
+  header { position: relative; height: 64px; display: flex; align-items: center; gap: 16px;
+    padding: 0 18px; background: linear-gradient(90deg, rgba(3,16,28,.88), rgba(8,44,68,.82), rgba(3,16,28,.88));
+    border-bottom: 2px solid #ffb347; }
+  .logo { font-size: 30px; font-weight: 900; letter-spacing: 1.5px; color: #ffd98a;
+    text-shadow: 0 2px 0 #7a3b00, 0 0 22px rgba(255,179,71,.55); white-space: nowrap; }
+  .logo small { display: block; font-size: 11.5px; letter-spacing: 2.6px; color: #9fd8ff; font-weight: 700; }
+  .headStat { background: rgba(4,24,40,.85); border: 1px solid #2b6d92; border-radius: 10px;
+    padding: 5px 12px; text-align: center; min-width: 104px; }
+  .headStat b { display: block; font-size: 19px; color: #fff; line-height: 1.05; }
+  .headStat span { font-size: 10px; letter-spacing: 1.6px; color: #9fd8ff; font-weight: 700; }
+  .headBtn { margin-left: auto; display: flex; gap: 8px; }
+  button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid #2b6d92;
+    background: #0b3552; color: #eaf6ff; padding: 8px 14px; font-weight: 800; }
+  button:hover { background: #11507a; }
+  #layout { position: relative; display: grid; grid-template-columns: 252px 1fr 262px;
+    gap: 12px; padding: 12px 14px 0; height: 736px; }
+  .panel { background: rgba(4,26,43,.82); border: 1px solid #21597c; border-radius: 14px;
+    padding: 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+  .panel h3 { font-size: 12px; letter-spacing: 2.2px; color: #ffd98a; margin-bottom: 8px; }
+  /* Captain rail */
+  .captainFace { height: 132px; border-radius: 12px; position: relative; overflow: hidden;
+    background: radial-gradient(160px 120px at 50% 30%, #31597a, #0a2c44 75%);
+    border: 1px solid #2b6d92; display: grid; place-items: center; }
+  .captainFace .ghost { font-size: 80px; filter: drop-shadow(0 0 18px rgba(127,212,255,.8));
+    animation: bob 3.2s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(-2deg);} 50% { transform: translateY(-8px) rotate(2deg);} }
+  .captainName { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center;
+    font-weight: 900; letter-spacing: 1.4px; color: #dff3ff; text-shadow: 0 2px 6px #000; font-size: 16px; }
+  .intentBadge { display: inline-block; margin-top: 8px; background: #7a1f2b; color: #ffd7dc;
+    border: 1px solid #ff7d8f; padding: 3px 10px; border-radius: 999px; font-size: 12px;
+    font-weight: 900; letter-spacing: 1.6px; }
+  .tellBox { margin-top: 9px; font-size: 14.5px; line-height: 1.42; color: #dff3ff;
+    background: rgba(255,179,71,.10); border-left: 4px solid #ffb347; border-radius: 8px; padding: 9px 10px; }
+  .tideWheel { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 4px; }
+  .tideCell { border-radius: 10px; padding: 7px 6px; text-align: center; border: 2px solid #21597c;
+    background: rgba(6,34,56,.9); font-weight: 800; font-size: 13px; color: #b9d9ee; }
+  .tideCell .g { font-size: 24px; display: block; line-height: 1.1; }
+  .tideCell.active { border-color: #ffd98a; color: #fff; background: rgba(255,179,71,.22);
+    box-shadow: 0 0 16px rgba(255,179,71,.45); }
+  .tideCell.active::after { content: "TIDE +6"; display: block; font-size: 10px; letter-spacing: 1.4px; color: #ffd98a; }
+  .miniRow { display: flex; justify-content: space-between; font-size: 13.5px; padding: 3.5px 2px;
+    border-bottom: 1px dashed rgba(127,212,255,.25); color: #cfe9fa; }
+  .miniRow b { color: #fff; }
+  /* Centre table */
+  #centre { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .handLabel { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 900;
+    letter-spacing: 2px; color: #9fd8ff; }
+  .handLabel .rule { flex: 1; height: 1px; background: linear-gradient(90deg, #2b6d92, transparent); }
+  .handRow { display: flex; gap: 10px; justify-content: center; }
+  .card { position: relative; border-radius: 14px; border: 3px solid rgba(255,255,255,.85);
+    color: #10222f; overflow: hidden; flex: none; transition: transform .16s ease, box-shadow .16s ease;
+    box-shadow: 0 8px 20px rgba(0,0,0,.45); }
+  .card .corner { z-index: 3; position: absolute; font-weight: 900; line-height: .95; text-align: center; }
+  .card .corner.tl { top: 6px; left: 8px; } .card .corner.br { bottom: 6px; right: 8px; transform: rotate(180deg); }
+  .card .bigGlyph { position: absolute; inset: 0; display: grid; place-items: center; }
+  .card .cardName { z-index: 3; position: absolute; left: 0; right: 0; bottom: 9px; text-align: center;
+    font-weight: 900; letter-spacing: .6px; }
+  .card .costPips { position: absolute; top: 7px; right: 8px; display: flex; gap: 2.5px; }
+  .card .costPips i { width: 11px; height: 11px; border-radius: 50%; background: #ffd94d;
+    border: 1.5px solid #8a6400; display: block; }
+  .card .powerBadge { z-index: 3; position: absolute; left: 50%; transform: translateX(-50%); bottom: 30px;
+    background: #10222f; color: #ffd98a; font-weight: 900; border-radius: 999px; padding: 2px 10px;
+    font-size: 13px; letter-spacing: .8px; white-space: nowrap; }
+  .card.small { width: 96px; height: 118px; }
+  .card.small .corner { font-size: 19px; } .card.small .bigGlyph { font-size: 54px; }
+  .card.small .cardName { font-size: 11.5px; }
+  .card.big { width: 120px; height: 146px; cursor: pointer; }
+  .card.big .corner { font-size: 25px; } .card.big .bigGlyph { font-size: 74px; }
+  .card.big .cardName { font-size: 14px; }
+  .card.duel { width: 134px; height: 168px; }
+  .card.duel .corner { font-size: 28px; } .card.duel .bigGlyph { font-size: 88px; }
+  .card.duel .cardName { font-size: 15px; }
+  .card.legal:hover { transform: translateY(-12px) rotate(-1deg); box-shadow: 0 18px 34px rgba(0,0,0,.55), 0 0 0 3px #ffd98a; }
+  .card.selected { transform: translateY(-16px); box-shadow: 0 20px 36px rgba(0,0,0,.6), 0 0 0 4px #ffd94d, 0 0 26px rgba(255,217,77,.7); }
+  .card.illegal { filter: grayscale(.75) brightness(.62); cursor: not-allowed; }
+  .card.noBadge .powerBadge { display: none; }
+  .card.winnerGlow { box-shadow: 0 0 0 4px #ffd94d, 0 0 42px rgba(255,217,77,.95); animation: winPulse .7s ease-in-out 3; }
+  @keyframes winPulse { 50% { transform: scale(1.06) rotate(-1.5deg); } }
+  .card.playedIn { animation: slapIn .38s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes slapIn { from { transform: translateY(46px) rotate(7deg) scale(.8); opacity: 0; } }
+  #duel { position: relative; flex: 1; border-radius: 16px; border: 2px solid #1d5a7d;
+    background:
+      radial-gradient(430px 210px at 50% 52%, rgba(255,217,138,.16), transparent 70%),
+      repeating-radial-gradient(circle at 50% 52%, rgba(127,212,255,.05) 0 34px, transparent 34px 68px),
+      linear-gradient(180deg, #0c3a5c, #082a46 60%, #062238);
+    display: flex; align-items: center; justify-content: center; gap: 34px; padding: 10px; }
+  .duelSlot { text-align: center; }
+  .duelSlot .who { font-size: 13px; font-weight: 900; letter-spacing: 2px; color: #dff3ff; margin-bottom: 6px;
+    text-shadow: 0 2px 5px #000; }
+  .emptySlot { width: 134px; height: 168px; border-radius: 14px; border: 3px dashed rgba(159,216,255,.5);
+    display: grid; place-items: center; color: #9fd8ff; font-weight: 800; font-size: 14px; padding: 12px;
+    background: rgba(4,24,40,.45); }
+  #vsBadge { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 35% 30%, #ffe9b0, #ffb347 60%, #b85e00);
+    color: #4a2400; font-weight: 900; font-size: 21px; border: 3px solid #fff2cf;
+    box-shadow: 0 0 30px rgba(255,179,71,.65); text-align: center; line-height: 1.02; }
+  .damagePop { position: absolute; font-size: 34px; font-weight: 900; color: #ff8f9e;
+    text-shadow: 0 3px 0 #5c0f1c, 0 0 18px rgba(255,80,100,.8); animation: popUp 1.5s ease forwards; pointer-events: none; }
+  @keyframes popUp { 0% { transform: translateY(10px) scale(.6); opacity: 0; }
+    25% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { transform: translateY(-52px); opacity: 0; } }
+  #messageBar { min-height: 46px; display: flex; align-items: center; gap: 12px;
+    background: rgba(4,26,43,.88); border: 1px solid #21597c; border-radius: 12px; padding: 7px 14px; }
+  #messageText { flex: 1; font-size: 16.5px; font-weight: 700; color: #eaf6ff; line-height: 1.3; }
+  #playButton { background: linear-gradient(180deg, #ffd94d, #ff9d2e); color: #4a2400; border-color: #fff2cf;
+    font-size: 17px; padding: 11px 22px; border-radius: 12px; box-shadow: 0 6px 18px rgba(255,157,46,.45); }
+  #playButton:disabled { filter: grayscale(.8) brightness(.7); cursor: not-allowed; box-shadow: none; }
+  .keyHint { font-size: 11.5px; color: #9fd8ff; letter-spacing: .6px; }
+  /* Right rail */
+  .scoreRow { display: flex; justify-content: space-between; align-items: baseline; }
+  .scoreRow .who { font-weight: 900; letter-spacing: 1.2px; font-size: 14px; }
+  .lanternPips { font-size: 15px; letter-spacing: 1px; white-space: nowrap; }
+  .hullBar { height: 17px; border-radius: 9px; background: #122f45; border: 1px solid #2b6d92;
+    overflow: hidden; margin: 4px 0 10px; position: relative; }
+  .hullFill { height: 100%; transition: width .6s ease; }
+  .hullFill.player { background: linear-gradient(90deg, #2ee6a8, #b8ffd9); }
+  .hullFill.captain { background: linear-gradient(90deg, #ff5f76, #ffb3bd); }
+  .hullText { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px;
+    font-weight: 900; color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,.75); letter-spacing: 1px; }
+  .energyPips { font-size: 18px; letter-spacing: 3px; color: #ffd94d; }
+  #trickLog { list-style: none; font-size: 13px; line-height: 1.45; color: #cfe9fa; }
+  #trickLog li { padding: 5px 7px; border-radius: 7px; margin-bottom: 4px; background: rgba(11,53,82,.55); }
+  #trickLog li:first-child { background: rgba(255,179,71,.18); color: #fff; font-weight: 700; }
+  .fogClock { display: flex; gap: 3.5px; margin-top: 5px; }
+  .fogClock i { flex: 1; height: 12px; border-radius: 4px; background: #16405f; display: block; }
+  .fogClock i.done { background: #ffb347; }
+  /* Overlays */
+  .overlay { position: absolute; inset: 0; display: none; place-items: center; z-index: 20;
+    background: radial-gradient(800px 520px at 50% 42%, rgba(6,34,56,.55), rgba(2,12,22,.88)); }
+  .overlay.show { display: grid; }
+  .overlayCard { width: 760px; text-align: center; padding: 34px 44px 30px; border-radius: 22px;
+    background: linear-gradient(180deg, rgba(10,48,74,.96), rgba(5,28,46,.97));
+    border: 2px solid #ffb347; box-shadow: 0 30px 90px rgba(0,0,0,.75), 0 0 60px rgba(255,179,71,.25); }
+  .overlayCard .kicker { letter-spacing: 4px; font-size: 13px; font-weight: 900; color: #9fd8ff; }
+  .overlayCard h1 { font-size: 58px; letter-spacing: 2px; color: #ffd98a; line-height: 1.02;
+    text-shadow: 0 3px 0 #7a3b00, 0 0 34px rgba(255,179,71,.6); margin: 8px 0 6px; }
+  .overlayCard .sub { font-size: 19px; color: #dff3ff; font-weight: 700; line-height: 1.4; }
+  .ruleChips { display: flex; gap: 9px; justify-content: center; margin: 18px 0 6px; flex-wrap: wrap; }
+  .ruleChips span { background: rgba(255,179,71,.14); border: 1px solid #ffb347; color: #ffe2ae;
+    border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 14.5px; }
+  .howTo { text-align: left; margin: 14px auto 4px; width: 620px; font-size: 16px; line-height: 1.55; color: #dff3ff; }
+  .bigButton { margin-top: 20px; font-size: 23px; padding: 15px 46px; border-radius: 14px;
+    background: linear-gradient(180deg, #ffd94d, #ff9d2e); color: #4a2400; border: 2px solid #fff2cf;
+    box-shadow: 0 10px 30px rgba(255,157,46,.5); }
+  .endStats { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+  .endStats div { background: rgba(4,26,43,.9); border: 1px solid #2b6d92; border-radius: 12px;
+    padding: 10px 18px; min-width: 128px; }
+  .endStats b { display: block; font-size: 27px; color: #fff; }
+  .endStats span { font-size: 11px; letter-spacing: 1.6px; color: #9fd8ff; font-weight: 800; }
+</style>
+</head>
+<body>
+<div id="stageWrap">
+  <div id="stage" aria-label="Lantern Ledger card game">
+    <div class="stars"></div>
+    <header>
+      <div class="logo">🏮 LANTERN LEDGER<small>EVERY LOSING CARD FLIPS THE TIDE</small></div>
+      <div class="headStat"><b id="headTrick">Trick 1/12</b><span>FOG CLOCK</span></div>
+      <div class="headStat"><b id="headTide">🏮 Lantern +6</b><span>TIDE (TRUMP)</span></div>
+      <div class="headStat"><b id="headDeck">30</b><span>DECK LEFT</span></div>
+      <div class="headStat"><b id="headGoal">First to 7 🏮</b><span>OR SINK 30 HULL</span></div>
+      <div class="headBtn">
+        <button id="muteButton" type="button">🔊 Sound</button>
+        <button id="restartButton" type="button">↻ New match</button>
+      </div>
+    </header>
+
+    <div id="layout">
+      <aside class="panel" aria-label="Captain Sable">
+        <h3>👻 THE GHOST CAPTAIN</h3>
+        <div class="captainFace">
+          <div class="ghost">👻</div>
+          <div class="captainName">CAPTAIN SABLE</div>
+        </div>
+        <span class="intentBadge" id="intentBadge">INTENT: PATIENT</span>
+        <div class="tellBox" id="tellBox">Sable watches the tide wheel…</div>
+        <h3 style="margin-top:14px">🌊 TIDE WHEEL — TRUMP SUIT</h3>
+        <div class="tideWheel" id="tideWheel"></div>
+        <h3 style="margin-top:14px">🗂 LEDGER OF THE DEEP</h3>
+        <div id="ledgerRows"></div>
+      </aside>
+
+      <main id="centre">
+        <div class="handLabel">SABLE'S HAND — REVEALED BY LANTERN LIGHT <span class="rule"></span>
+          <span id="captainEnergyLabel">⚡5</span></div>
+        <div class="handRow" id="captainHand"></div>
+
+        <div id="duel">
+          <div class="duelSlot">
+            <div class="who">👻 CAPTAIN SABLE</div>
+            <div id="captainSlot"></div>
+          </div>
+          <div id="vsBadge">VS</div>
+          <div class="duelSlot">
+            <div class="who">🏮 YOU, THE KEEPER</div>
+            <div id="playerSlot"></div>
+          </div>
+        </div>
+
+        <div id="messageBar">
+          <div id="messageText">Light the first lantern.</div>
+          <div>
+            <button id="playButton" type="button" disabled>▶ Play card</button>
+            <div class="keyHint">Click a card · keys 1–5 · Enter plays</div>
+          </div>
+        </div>
+
+        <div class="handLabel">YOUR HAND — FOLLOW SUIT, RIDE THE TIDE <span class="rule"></span>
+          <span id="playerEnergyLabel">⚡5</span></div>
+        <div class="handRow" id="playerHand"></div>
+      </main>
+
+      <aside class="panel" aria-label="Score and trick log">
+        <h3>🏮 LANTERNS &amp; HULL</h3>
+        <div class="scoreRow"><span class="who">🏮 YOU</span>
+          <span class="lanternPips" id="playerPips"></span></div>
+        <div class="hullBar"><div class="hullFill player" id="playerHullFill"></div>
+          <div class="hullText" id="playerHullText">HULL 30/30</div></div>
+        <div class="scoreRow"><span class="who">👻 SABLE</span>
+          <span class="lanternPips" id="captainPips"></span></div>
+        <div class="hullBar"><div class="hullFill captain" id="captainHullFill"></div>
+          <div class="hullText" id="captainHullText">HULL 30/30</div></div>
+        <div class="miniRow"><span>⚡ Your energy</span><b class="energyPips" id="playerEnergyPips"></b></div>
+        <div class="miniRow"><span>🔥 Surge chain</span><b id="surgeLabel">—</b></div>
+        <div class="miniRow"><span>🌫 Fog clock</span><b id="fogLabel">12 tricks left</b></div>
+        <div class="fogClock" id="fogClock"></div>
+        <h3 style="margin-top:14px">📜 TRICK LEDGER</h3>
+        <ul id="trickLog"></ul>
+      </aside>
+    </div>
+
+    <div class="overlay" id="titleOverlay">
+      <div class="overlayCard">
+        <div class="kicker">A TIDE-FLIPPING TRICK DUEL · 40-CARD DECK · 12 TRICKS</div>
+        <h1>🏮 LANTERN<br>LEDGER</h1>
+        <div class="sub">Outbid Captain Sable's ghost crew. Every trick you lose flips the
+          trump suit to your losing card — sacrifice wrong, and you arm her next lantern.</div>
+        <div class="ruleChips">
+          <span>🌊 Tide suit +6 power</span><span>🔥 Surge chain +2</span>
+          <span>🏮 First to 7 lanterns</span><span>⚓ Or sink 30 hull</span>
+        </div>
+        <div class="howTo">
+          1️⃣ Click a card (keys 1–5), then <b>Play</b> — follow the led suit if you can.<br>
+          2️⃣ Higher power wins the lantern; the margin wounds the loser's hull.<br>
+          3️⃣ The <b>losing card sets the new tide</b>. Sable's hand is revealed — plan the flip.
+        </div>
+        <button class="bigButton" id="startButton" type="button">🏮 Light the first lantern</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="endOverlay">
+      <div class="overlayCard">
+        <div class="kicker" id="endKicker">THE FOG LIFTS</div>
+        <h1 id="endTitle">🏮 YOU WIN</h1>
+        <div class="sub" id="endSub">Seven lanterns burn against the fog.</div>
+        <div class="endStats" id="endStats"></div>
+        <button class="bigButton" id="againButton" type="button">↻ Sail again (R)</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="src/tide-ledger-engine.js"></script>
+<script src="src/tide-ledger-audio.js"></script>
+<script src="src/tide-ledger-render.js"></script>
+</body>
+</html>
